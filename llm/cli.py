@@ -85,6 +85,47 @@ warnings.simplefilter("ignore", ResourceWarning)
 DEFAULT_TEMPLATE = "prompt: "
 
 
+def get_styled_prompt_prefix():
+    """Get the prompt prefix with optional styling from environment variables.
+
+    Reads LLM_PROMPT_PREFIX (default: "> ") and LLM_PROMPT_STYLE
+    (comma-separated style directives like "green,bold" or "bright_cyan").
+
+    Returns styled prefix string using click.style().
+    """
+    prefix = os.environ.get("LLM_PROMPT_PREFIX", "> ")
+    style_spec = os.environ.get("LLM_PROMPT_STYLE", "")
+
+    if not style_spec:
+        return prefix
+
+    # Parse style specification
+    style_parts = [s.strip() for s in style_spec.split(",")]
+    style_kwargs = {}
+
+    for part in style_parts:
+        if not part:
+            continue
+
+        # Background colors: bg:colorname
+        if part.startswith("bg:"):
+            style_kwargs["bg"] = part[3:]
+        # Text attributes
+        elif part in ("bold", "dim", "underline", "italic", "blink", "reverse", "strikethrough"):
+            style_kwargs[part] = True
+        # Foreground colors (including bright_ variants)
+        elif part in ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+                      "bright_black", "bright_red", "bright_green", "bright_yellow",
+                      "bright_blue", "bright_magenta", "bright_cyan", "bright_white"):
+            style_kwargs["fg"] = part
+
+    try:
+        return click.style(prefix, **style_kwargs)
+    except Exception:
+        # Gracefully ignore invalid style specifications
+        return prefix
+
+
 class FragmentNotFound(Exception):
     pass
 
@@ -1163,7 +1204,14 @@ def chat(
     accumulated_attachments = []
     end_token = "!end"
     while True:
-        prompt = click.prompt("", prompt_suffix="> " if not in_multi else "")
+        prompt_prefix = get_styled_prompt_prefix() if not in_multi else ""
+        click.echo(prompt_prefix, nl=False)
+        try:
+            prompt = click.termui.visible_prompt_func("")
+        except (KeyboardInterrupt, EOFError):
+            raise click.Abort() from None
+        if not prompt and not in_multi:
+            continue
         fragments = []
         attachments = []
         if argument_fragments:

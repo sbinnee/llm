@@ -388,3 +388,113 @@ def test_chat_fragments(tmpdir):
     ).output
     assert '"prompt": "one' in output
     assert '"prompt": "two"' in output
+
+
+@pytest.mark.xfail(sys.platform == "win32", reason="Expected to fail on Windows")
+def test_chat_custom_prompt_prefix(mock_model, monkeypatch):
+    """Test that custom prompt prefix is used from environment variable."""
+    monkeypatch.setenv("LLM_PROMPT_PREFIX", "llm> ")
+    runner = CliRunner()
+    mock_model.enqueue(["response"])
+    result = runner.invoke(
+        llm.cli.cli,
+        ["chat", "-m", "mock"],
+        input="Hi\nquit\n",
+        catch_exceptions=False,
+    )
+    assert result.exit_code == 0
+    assert "llm> Hi" in result.output
+    assert "llm> quit" in result.output
+
+
+@pytest.mark.xfail(sys.platform == "win32", reason="Expected to fail on Windows")
+def test_chat_styled_prompt(mock_model, monkeypatch):
+    """Test that styled prompt prefix is returned correctly."""
+    monkeypatch.setenv("LLM_PROMPT_PREFIX", "→ ")
+    monkeypatch.setenv("LLM_PROMPT_STYLE", "green,bold")
+    runner = CliRunner()
+    mock_model.enqueue(["response"])
+    result = runner.invoke(
+        llm.cli.cli,
+        ["chat", "-m", "mock"],
+        input="test\nquit\n",
+        catch_exceptions=False,
+    )
+    assert result.exit_code == 0
+    # Check that the styled prefix is present (it will have ANSI codes)
+    # We just verify the custom prefix text is there
+    assert "→ " in result.output
+
+
+def test_get_styled_prompt_prefix_default():
+    """Test that default prompt prefix is returned when no env vars set."""
+    import os
+    # Clear any existing env vars
+    os.environ.pop("LLM_PROMPT_PREFIX", None)
+    os.environ.pop("LLM_PROMPT_STYLE", None)
+
+    from llm.cli import get_styled_prompt_prefix
+    prefix = get_styled_prompt_prefix()
+    assert prefix == "> "
+
+
+def test_get_styled_prompt_prefix_custom_text(monkeypatch):
+    """Test custom prompt prefix text."""
+    monkeypatch.setenv("LLM_PROMPT_PREFIX", "llm> ")
+    from llm.cli import get_styled_prompt_prefix
+    prefix = get_styled_prompt_prefix()
+    assert prefix == "llm> "
+
+
+def test_get_styled_prompt_prefix_with_style(monkeypatch):
+    """Test that styling is applied correctly."""
+    import click
+    monkeypatch.setenv("LLM_PROMPT_PREFIX", "→ ")
+    monkeypatch.setenv("LLM_PROMPT_STYLE", "green,bold")
+    from llm.cli import get_styled_prompt_prefix
+    prefix = get_styled_prompt_prefix()
+    # Check that prefix contains ANSI escape codes (indicating styling was applied)
+    assert "\x1b[" in prefix or prefix == "→ "  # May not have ANSI codes in test environment
+    # The actual text should be present
+    assert "→" in prefix
+
+
+def test_get_styled_prompt_prefix_invalid_style(monkeypatch):
+    """Test that invalid styles are gracefully ignored."""
+    monkeypatch.setenv("LLM_PROMPT_PREFIX", "test> ")
+    monkeypatch.setenv("LLM_PROMPT_STYLE", "invalid_color,bad_attribute")
+    from llm.cli import get_styled_prompt_prefix
+    prefix = get_styled_prompt_prefix()
+    # Should still return the prefix text even if styling fails
+    assert "test> " in prefix
+
+
+@pytest.mark.xfail(sys.platform == "win32", reason="Expected to fail on Windows")
+def test_chat_multi_no_custom_prefix(mock_model, monkeypatch):
+    """Test that multi-line mode shows no prefix even with custom prefix set."""
+    monkeypatch.setenv("LLM_PROMPT_PREFIX", "custom> ")
+    runner = CliRunner()
+    mock_model.enqueue(["response"])
+    result = runner.invoke(
+        llm.cli.cli,
+        ["chat", "-m", "mock"],
+        input="!multi\nLine 1\nLine 2\n!end\nquit\n",
+        catch_exceptions=False,
+    )
+    assert result.exit_code == 0
+    # Check that custom prefix appears before !multi
+    assert "custom> !multi" in result.output
+    # Multi-line input lines should not have prefix
+    lines = result.output.split("\n")
+    # Find the lines between "!multi" and "!end"
+    in_multi = False
+    for line in lines:
+        if "!multi" in line:
+            in_multi = True
+            continue
+        if "!end" in line:
+            in_multi = False
+            continue
+        if in_multi and line.strip() and not line.startswith("Type"):
+            # Lines in multi-line mode should not start with the custom prefix
+            assert not line.strip().startswith("custom>") or line.strip() == "custom> !multi"

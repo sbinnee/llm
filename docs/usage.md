@@ -477,6 +477,67 @@ Type '!fragment <my_fragment> [<another_fragment> ...]' to insert one or more fr
 > !edit
 ```
 
+### Customizing the chat prompt prefix
+
+You can customize the appearance of the prompt prefix in chat mode using environment variables. By default, the prompt prefix is `"> "`.
+
+To change the prompt prefix text, set the `LLM_PROMPT_PREFIX` environment variable:
+
+```bash
+export LLM_PROMPT_PREFIX="llm> "
+llm chat -m chatgpt
+```
+
+This will display `llm> ` instead of the default `> ` at the beginning of each prompt.
+
+To add styling (colors and text attributes) to the prompt prefix, set the `LLM_PROMPT_STYLE` environment variable with comma-separated style directives:
+
+```bash
+export LLM_PROMPT_STYLE="bright_cyan,bold"
+llm chat -m chatgpt
+```
+
+You can combine both custom text and styling:
+
+```bash
+export LLM_PROMPT_PREFIX="→ "
+export LLM_PROMPT_STYLE="green,bold"
+llm chat -m chatgpt
+```
+
+#### Available style options
+
+**Colors** (can be used as foreground colors):
+- `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`
+- `bright_black`, `bright_red`, `bright_green`, `bright_yellow`, `bright_blue`, `bright_magenta`, `bright_cyan`, `bright_white`
+
+**Background colors** (prefix with `bg:`):
+- `bg:black`, `bg:red`, `bg:green`, `bg:yellow`, `bg:blue`, `bg:magenta`, `bg:cyan`, `bg:white`
+- Can also use `bright_` variants: `bg:bright_blue`, etc.
+
+**Text attributes**:
+- `bold` - Bold text
+- `dim` - Dimmed text
+- `underline` - Underlined text
+- `italic` - Italic text (not supported in all terminals)
+- `blink` - Blinking text (not supported in all terminals)
+- `reverse` - Reversed colors (swap foreground and background)
+- `strikethrough` - Strikethrough text (not supported in all terminals)
+
+You can combine multiple attributes and a color:
+
+```bash
+export LLM_PROMPT_STYLE="bright_magenta,bold,underline"
+```
+
+Or use a background color with a foreground color:
+
+```bash
+export LLM_PROMPT_STYLE="white,bg:blue,bold"
+```
+
+**Note:** The custom prompt prefix only applies to regular prompts in chat mode. It is not shown during multi-line input (between `!multi` and `!end`).
+
 `llm chat` takes the same `--tool/-T` and `--functions` options as `llm prompt`. You can use this to start a chat with the specified {ref}`tools <usage-tools>` enabled.
 
 ## Listing available models
