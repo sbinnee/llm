@@ -126,6 +126,7 @@ def get_styled_prompt_prefix():
         return prefix
 
 
+
 class FragmentNotFound(Exception):
     pass
 
@@ -1205,9 +1206,8 @@ def chat(
     end_token = "!end"
     while True:
         prompt_prefix = get_styled_prompt_prefix() if not in_multi else ""
-        click.echo(prompt_prefix, nl=False)
         try:
-            prompt = click.termui.visible_prompt_func("")
+            prompt = click.termui.visible_prompt_func(prompt_prefix)
         except (KeyboardInterrupt, EOFError):
             raise click.Abort() from None
         if not prompt and not in_multi:
