@@ -83,10 +83,50 @@ import yaml
 warnings.simplefilter("ignore", ResourceWarning)
 
 DEFAULT_TEMPLATE = "prompt: "
+DEFAULT_CHAT_PROMPT_SUFFIX = "> "
+CHAT_PROMPT_COLORS = {
+    "black": "30",
+    "red": "31",
+    "green": "32",
+    "yellow": "33",
+    "blue": "34",
+    "magenta": "35",
+    "cyan": "36",
+    "white": "37",
+    "bright_black": "90",
+    "bright_red": "91",
+    "bright_green": "92",
+    "bright_yellow": "93",
+    "bright_blue": "94",
+    "bright_magenta": "95",
+    "bright_cyan": "96",
+    "bright_white": "97",
+}
 
 
 class FragmentNotFound(Exception):
     pass
+
+
+def chat_prompt_suffix():
+    if "LLM_CHAT_PROMPT" in os.environ:
+        prompt_suffix = os.environ["LLM_CHAT_PROMPT"]
+    else:
+        prompt_suffix = DEFAULT_CHAT_PROMPT_SUFFIX
+    color = os.environ.get("LLM_CHAT_PROMPT_COLOR")
+    if not color:
+        return prompt_suffix
+    normalized_color = color.strip().lower().replace("-", "_")
+    if normalized_color in ("none", "default", "reset"):
+        return prompt_suffix
+    if normalized_color not in CHAT_PROMPT_COLORS:
+        choices = ", ".join(sorted(CHAT_PROMPT_COLORS))
+        raise click.ClickException(
+            "Invalid LLM_CHAT_PROMPT_COLOR '{}'. Use one of: {}".format(
+                color, choices
+            )
+        )
+    return "\033[{}m{}\033[0m".format(CHAT_PROMPT_COLORS[normalized_color], prompt_suffix)
 
 
 def validate_fragment_alias(ctx, param, value):
@@ -1156,6 +1196,7 @@ def chat(
     click.echo(
         "Type '!fragment <my_fragment> [<another_fragment> ...]' to insert one or more fragments"
     )
+    prompt_suffix = chat_prompt_suffix()
     in_multi = False
 
     accumulated = []
@@ -1163,7 +1204,16 @@ def chat(
     accumulated_attachments = []
     end_token = "!end"
     while True:
-        prompt = click.prompt("", prompt_suffix="> " if not in_multi else "")
+        if in_multi:
+            prompt = click.get_text_stream("stdin").readline()
+            if prompt == "":
+                break
+            prompt = prompt.rstrip("\r\n")
+        else:
+            prompt = click.prompt(
+                "",
+                prompt_suffix=prompt_suffix,
+            )
         fragments = []
         attachments = []
         if argument_fragments:

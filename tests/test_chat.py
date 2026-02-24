@@ -131,6 +131,70 @@ def test_chat_basic(mock_model, logs_db):
 
 
 @pytest.mark.xfail(sys.platform == "win32", reason="Expected to fail on Windows")
+def test_chat_prompt_suffix_env(mock_model, logs_db):
+    runner = CliRunner()
+    mock_model.enqueue(["one world"])
+    result = runner.invoke(
+        llm.cli.cli,
+        ["chat", "-m", "mock"],
+        input="Hi\nquit\n",
+        env={"LLM_CHAT_PROMPT": ">>> "},
+        catch_exceptions=False,
+    )
+    assert result.exit_code == 0
+    assert result.output == (
+        "Chatting with mock"
+        "\nType 'exit' or 'quit' to exit"
+        "\nType '!multi' to enter multiple lines, then '!end' to finish"
+        "\nType '!edit' to open your default editor and modify the prompt"
+        "\nType '!fragment <my_fragment> [<another_fragment> ...]' to insert one or more fragments"
+        "\n>>> Hi"
+        "\none world"
+        "\n>>> quit"
+        "\n"
+    )
+
+
+@pytest.mark.xfail(sys.platform == "win32", reason="Expected to fail on Windows")
+def test_chat_prompt_color_env(mock_model, logs_db):
+    runner = CliRunner()
+    mock_model.enqueue(["one world"])
+    result = runner.invoke(
+        llm.cli.cli,
+        ["chat", "-m", "mock"],
+        input="Hi\nquit\n",
+        env={"LLM_CHAT_PROMPT_COLOR": "green"},
+        color=True,
+        catch_exceptions=False,
+    )
+    assert result.exit_code == 0
+    assert result.output == (
+        "Chatting with mock"
+        "\nType 'exit' or 'quit' to exit"
+        "\nType '!multi' to enter multiple lines, then '!end' to finish"
+        "\nType '!edit' to open your default editor and modify the prompt"
+        "\nType '!fragment <my_fragment> [<another_fragment> ...]' to insert one or more fragments"
+        "\n\033[32m> \033[0m Hi"
+        "\none world"
+        "\n\033[32m> \033[0m quit"
+        "\n"
+    )
+
+
+@pytest.mark.xfail(sys.platform == "win32", reason="Expected to fail on Windows")
+def test_chat_prompt_color_env_invalid(mock_model, logs_db):
+    runner = CliRunner()
+    result = runner.invoke(
+        llm.cli.cli,
+        ["chat", "-m", "mock"],
+        input="Hi\nquit\n",
+        env={"LLM_CHAT_PROMPT_COLOR": "orange"},
+    )
+    assert result.exit_code == 1
+    assert "Invalid LLM_CHAT_PROMPT_COLOR 'orange'" in result.output
+
+
+@pytest.mark.xfail(sys.platform == "win32", reason="Expected to fail on Windows")
 def test_chat_system(mock_model, logs_db):
     runner = CliRunner()
     mock_model.enqueue(["I am mean"])

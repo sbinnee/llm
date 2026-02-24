@@ -398,6 +398,21 @@ Run `llm chat`, optionally with a `-m model_id`, to start a chat conversation:
 ```bash
 llm chat -m chatgpt
 ```
+You can customize the interactive prompt using the `LLM_CHAT_PROMPT` environment variable:
+
+```bash
+LLM_CHAT_PROMPT=">> " llm chat
+```
+
+You can also use `LLM_CHAT_PROMPT_COLOR` for named colors:
+
+```bash
+LLM_CHAT_PROMPT_COLOR=green llm chat
+```
+
+Supported names: `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, and `bright_*` variants such as `bright_green`.
+
+ANSI escape sequences still work for advanced custom formatting.
 Each chat starts a new conversation. A record of each conversation can be accessed through {ref}`the logs <logging-conversation>`.
 
 You can pass `-c` to start a conversation as a continuation of your most recent prompt. This will automatically use the most recently used model:
