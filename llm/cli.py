@@ -1164,6 +1164,8 @@ def chat(
     accumulated_attachments = []
     end_token = "!end"
     while True:
+        if not in_multi:
+            click.echo(click.style("<USER>", fg="green", bold=True))
         prompt = click.prompt("", prompt_suffix="> " if not in_multi else "")
         fragments = []
         attachments = []
@@ -1222,6 +1224,7 @@ def chat(
         if prompt.strip() in ("exit", "quit"):
             break
 
+        click.echo(click.style("<ASSISTANT>", fg="blue", bold=True))
         response = conversation.chain(
             prompt,
             fragments=fragments,

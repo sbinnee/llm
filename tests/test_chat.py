@@ -26,10 +26,15 @@ def test_chat_basic(mock_model, logs_db):
         "\nType '!multi' to enter multiple lines, then '!end' to finish"
         "\nType '!edit' to open your default editor and modify the prompt"
         "\nType '!fragment <my_fragment> [<another_fragment> ...]' to insert one or more fragments"
+        "\n<USER>"
         "\n> Hi"
+        "\n<ASSISTANT>"
         "\none world"
+        "\n<USER>"
         "\n> Hi two"
+        "\n<ASSISTANT>"
         "\none again"
+        "\n<USER>"
         "\n> quit"
         "\n"
     )
@@ -95,8 +100,11 @@ def test_chat_basic(mock_model, logs_db):
         "\nType '!multi' to enter multiple lines, then '!end' to finish"
         "\nType '!edit' to open your default editor and modify the prompt"
         "\nType '!fragment <my_fragment> [<another_fragment> ...]' to insert one or more fragments"
+        "\n<USER>"
         "\n> Continue"
+        "\n<ASSISTANT>"
         "\ncontinued"
+        "\n<USER>"
         "\n> quit"
         "\n"
     )
@@ -146,8 +154,11 @@ def test_chat_system(mock_model, logs_db):
         "\nType '!multi' to enter multiple lines, then '!end' to finish"
         "\nType '!edit' to open your default editor and modify the prompt"
         "\nType '!fragment <my_fragment> [<another_fragment> ...]' to insert one or more fragments"
+        "\n<USER>"
         "\n> Hi"
+        "\n<ASSISTANT>"
         "\nI am mean"
+        "\n<USER>"
         "\n> quit"
         "\n"
     )
@@ -338,8 +349,10 @@ def test_chat_tools(logs_db):
         "Type '!multi' to enter multiple lines, then '!end' to finish\n"
         "Type '!edit' to open your default editor and modify the prompt\n"
         "Type '!fragment <my_fragment> [<another_fragment> ...]' to insert one or more fragments\n"
+        "<USER>\n"
         '> {"prompt": "Convert hello to uppercase", "tool_calls": [{"name": "upper", '
         '"arguments": {"text": "hello"}}]}\n'
+        "<ASSISTANT>\n"
         "{\n"
         '  "prompt": "Convert hello to uppercase",\n'
         '  "system": "",\n'
@@ -366,6 +379,7 @@ def test_chat_tools(logs_db):
         "    }\n"
         "  ]\n"
         "}\n"
+        "<USER>\n"
         "> quit\n"
     )
 
